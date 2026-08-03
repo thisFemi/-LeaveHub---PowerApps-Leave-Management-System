@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LeaveHub — Interactive Prototype</title>
+<style>
+  :root{
+    --navy:#1B2A4A; --teal:#0FA3A3; --purple:#6C4FD6;
+    --success:#1E8E5A; --success-bg:#E6F4EC;
+    --warning:#F9AB00; --warning-bg:#FEF4DC;
+    --danger:#D93025; --danger-bg:#FBE9E7;
+    --bg:#F7F8FA; --card:#FFFFFF;
+    --text:#1F2430; --text-secondary:#6C7278; --text-muted:#9AA0A6;
+    --border:#E7E9EC;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);padding:24px;}
+  .roles{display:flex;gap:6px;margin-bottom:12px;}
+  .roleBtn{font-size:13px;font-weight:500;padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);cursor:pointer;}
+  .roleBtn.active{border-color:transparent;}
+  .shell{display:flex;border:1px solid var(--border);border-radius:14px;overflow:hidden;min-height:560px;box-shadow:0 1px 3px rgba(0,0,0,0.04);}
+  .sidebar{width:190px;flex-shrink:0;padding:16px 10px;border-right:1px solid var(--border);background:var(--card);}
+  .brand{font-size:15px;font-weight:600;margin-bottom:20px;padding:0 8px;}
+  .navItem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px;font-size:13px;color:var(--text-secondary);}
+  .navItem:hover{background:#F2F3F5;}
+  .navItem.active{font-weight:600;}
+  .badge{font-size:10px;border-radius:10px;padding:2px 7px;color:#fff;}
+  .content{flex:1;padding:22px 26px;min-width:0;background:var(--card);overflow-y:auto;}
+  h1{font-size:19px;font-weight:600;margin:0 0 2px;}
+  .sub{font-size:13px;color:var(--text-secondary);margin:0 0 20px;}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+  .metric{background:#FAFBFC;border-radius:10px;padding:14px;}
+  .metric p:first-child{font-size:12px;color:var(--text-secondary);margin:0 0 6px;}
+  .metric p:last-child{font-size:22px;font-weight:600;margin:0;}
+  .list{background:#FAFBFC;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid var(--border);}
+  .row:last-child{border-bottom:none;}
+  .row .left{display:flex;align-items:center;gap:10px;}
+  .row .left p:first-child{font-size:13px;margin:0;}
+  .row .left p:last-child{font-size:12px;color:var(--text-muted);margin:2px 0 0;}
+  .pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:12px;white-space:nowrap;}
+  .pill.Pending{background:var(--warning-bg);color:var(--warning);}
+  .pill.Approved{background:var(--success-bg);color:var(--success);}
+  .pill.Rejected{background:var(--danger-bg);color:var(--danger);}
+  .card{background:#FAFBFC;border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:12px;}
+  .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
+  .actions{display:flex;gap:8px;margin-top:12px;}
+  .btnApprove{flex:1;background:var(--success);color:#fff;border:none;font-size:13px;font-weight:600;padding:9px;border-radius:8px;cursor:pointer;}
+  .btnReject{flex:1;background:transparent;border:1px solid #D5D8DC;color:var(--text);font-size:13px;padding:9px;border-radius:8px;cursor:pointer;}
+  .chipRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin-bottom:20px;}
+  .chip{border:1px solid var(--border);border-radius:10px;padding:12px 6px;text-align:center;font-size:11px;color:var(--text-secondary);}
+  .chip.selected{border-color:var(--teal);background:#E7F7F7;color:var(--teal);font-weight:600;}
+  input[type=date]{padding:8px 10px;border-radius:8px;border:1px solid var(--border);font-size:13px;width:100%;}
+  .primaryBtn{background:var(--teal);color:#fff;border:none;font-size:13px;font-weight:600;padding:10px;border-radius:8px;cursor:pointer;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{font-size:11px;color:var(--text-muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);font-weight:500;}
+  td{padding:10px 14px;border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  .noteApproved{font-size:12px;color:var(--success);margin:0 0 12px;}
+</style>
+</head>
+<body>
+
+<div class="roles">
+  <button class="roleBtn" data-role="Employee">Employee view</button>
+  <button class="roleBtn" data-role="Manager">Manager view</button>
+  <button class="roleBtn" data-role="HR">HR view</button>
+</div>
+
+<div class="shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+const NAV = {
+  Employee: [
+    {id:'dashboard', label:'Dashboard'},
+    {id:'newRequest', label:'New request'},
+    {id:'myRequests', label:'My requests'},
+    {id:'calendar', label:'Team calendar'}
+  ],
+  Manager: [
+    {id:'dashboard', label:'Dashboard'},
+    {id:'newRequest', label:'New request'},
+    {id:'myRequests', label:'My requests'},
+    {id:'managerApprovals', label:'Team approvals', badge:2},
+    {id:'calendar', label:'Team calendar'}
+  ],
+  HR: [
+    {id:'hrOverview', label:'Overview'},
+    {id:'hrApprovals', label:'Final approvals', badge:2},
+    {id:'employees', label:'Employees'},
+    {id:'leaveTypes', label:'Leave types'},
+    {id:'holidays', label:'Holidays'}
+  ]
+};
+const DEFAULT_SCREEN = {Employee:'dashboard', Manager:'managerApprovals', HR:'hrApprovals'};
+const ACCENT = {Employee:'#0FA3A3', Manager:'#0FA3A3', HR:'#6C4FD6'};
+let currentRole = 'Employee';
+let currentScreen = 'dashboard';
+
+function row(title,sub,status){
+  return `<div class="row"><div class="left"><div><p>${title}</p><p>${sub}</p></div></div><span class="pill ${status}">${status}</span></div>`;
+}
+function approvalCard(initials,name,type,dates,note,accentColor){
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+      <div style="display:flex;gap:10px;">
+        <div class="avatar" style="background:${accentColor}22;color:${accentColor};">${initials}</div>
+        <div><p style="font-size:13px;font-weight:600;margin:0;">${name}</p><p style="font-size:12px;color:var(--text-secondary);margin:2px 0 0;">${type} · ${dates}</p></div>
+      </div>
+      <span class="pill Pending">Pending</span>
+    </div>
+    ${note ? `<p class="noteApproved">✓ ${note}</p>` : ''}
+    <div class="actions">
+      <button class="btnApprove">Approve</button>
+      <button class="btnReject">Reject</button>
+    </div></div>`;
+}
+function tableScreen(title,sub,cols,rows,accentColor){
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <div><h1>${title}</h1><p class="sub" style="margin:2px 0 0;">${sub}</p></div>
+    <button class="primaryBtn" style="background:${accentColor};">+ Add</button></div>
+    <div class="list"><table>
+    <tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>
+    ${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}
+    </table></div>`;
+}
+
+const SCREENS = {
+dashboard: () => `<h1>Welcome back, Amara</h1><p class="sub">Here's your leave overview for 2026</p>
+<div class="metrics">
+<div class="metric"><p>Annual leave</p><p>14 / 21</p></div>
+<div class="metric"><p>Sick leave</p><p>8 / 10</p></div>
+<div class="metric"><p>Casual leave</p><p>5 / 7</p></div>
+<div class="metric"><p>Pending requests</p><p>1</p></div>
+</div>
+<p style="font-size:14px;font-weight:600;margin:0 0 10px;">Recent requests</p>
+<div class="list">
+${row('Annual leave','Aug 3 – Aug 7','Pending')}
+${row('Sick leave','Jun 12 – Jun 13','Approved')}
+${row('Casual leave','Apr 22','Rejected')}
+</div>`,
+
+newRequest: () => `<h1>New leave request</h1><p class="sub">Choose a leave type and dates</p>
+<div class="chipRow">
+<div class="chip selected">Annual</div><div class="chip">Sick</div><div class="chip">Casual</div><div class="chip">Maternity</div>
+</div>
+<div style="max-width:420px;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+<div><p style="font-size:12px;color:var(--text-secondary);margin:0 0 6px;">Start date</p><input type="date" value="2026-08-03"/></div>
+<div><p style="font-size:12px;color:var(--text-secondary);margin:0 0 6px;">End date</p><input type="date" value="2026-08-07"/></div>
+</div>
+<div style="max-width:420px;background:#FAFBFC;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px;">3 working days <span style="color:var(--text-muted);">(weekends excluded)</span></div>
+<button class="primaryBtn" style="max-width:420px;width:100%;">Submit request</button>`,
+
+myRequests: () => `<h1>My requests</h1><p class="sub">Your full leave history</p>
+<div class="list">
+${row('Annual leave','Aug 3 – Aug 7 · 3 days','Pending')}
+${row('Sick leave','Jun 12 – Jun 13 · 2 days','Approved')}
+${row('Casual leave','Apr 22 · 1 day','Rejected')}
+${row('Annual leave','Feb 10 – Feb 14 · 5 days','Approved')}
+</div>`,
+
+calendar: () => `<h1>Team calendar</h1><p class="sub">Sales department · August 2026</p>
+<div class="list" style="overflow-x:auto;">
+<table><tr><th>Employee</th>${[3,4,5,6,7,8,9,10,11,12].map(d=>`<th style="text-align:center;">${d}</th>`).join('')}</tr>
+<tr><td>Tunde Eze</td><td colspan="5" style="background:#0FA3A3;border-radius:6px;height:14px;"></td><td colspan="5"></td></tr>
+<tr><td>Chidinma Okafor</td><td colspan="7"></td><td colspan="3" style="background:#D93025;border-radius:6px;height:14px;"></td></tr>
+</table></div>`,
+
+managerApprovals: () => `<h1>Team approvals</h1><p class="sub">2 requests from your team awaiting review</p>
+${approvalCard('TE','Tunde Eze','Annual leave','Aug 3 – Aug 7 · 3 days','','#0FA3A3')}
+${approvalCard('CO','Chidinma Okafor','Sick leave','Jul 16 – Jul 18 · 3 days','','#0FA3A3')}`,
+
+hrOverview: () => `<h1>Overview</h1><p class="sub">Org-wide leave snapshot</p>
+<div class="metrics" style="grid-template-columns:repeat(3,1fr);">
+<div class="metric"><p>Awaiting HR</p><p>2</p></div>
+<div class="metric"><p>Approved this month</p><p>11</p></div>
+<div class="metric"><p>On leave today</p><p>4</p></div>
+</div>`,
+
+hrApprovals: () => `<h1>Final approvals</h1><p class="sub">Cleared by managers, awaiting HR sign-off</p>
+${approvalCard('NA','Ngozi Adeyemi','Maternity leave','Sep 1 – Nov 30 · 90 days','Approved by manager (Feb 12)','#6C4FD6')}
+${approvalCard('CO','Chidinma Okafor','Sick leave','Jul 16 – Jul 18 · 3 days','Approved by manager (Jul 15)','#6C4FD6')}`,
+
+leaveTypes: () => tableScreen('Leave types','Entitlements and document requirements',
+  ['Type','Days/year','Document required'],
+  [['Annual','21','No'],['Sick','10','Over 2 days'],['Casual','7','No'],['Maternity','90','Yes']], '#6C4FD6'),
+
+employees: () => tableScreen('Employees','70 active employees',
+  ['Name','Department','Manager'],
+  [['Tunde Eze','Sales','David Aina'],['Chidinma Okafor','IT','David Aina'],['Ngozi Adeyemi','Finance','Bola Shonibare']], '#6C4FD6'),
+
+holidays: () => tableScreen('Holidays','2026 public holiday calendar',
+  ['Holiday','Date','Region'],
+  [["New Year's Day",'Jan 1','All'],['Independence Day','Oct 1','All'],['Christmas Day','Dec 25','All']], '#6C4FD6')
+};
+
+function render(){
+  const sidebar = document.getElementById('sidebar');
+  const content = document.getElementById('content');
+  const accent = ACCENT[currentRole];
+
+  sidebar.innerHTML = `<div class="brand">LeaveHub</div>` +
+    NAV[currentRole].map(item => `
+    <div class="navItem ${item.id===currentScreen?'active':''}" data-id="${item.id}"
+      style="${item.id===currentScreen ? `background:${accent}1A;color:${accent};` : ''}">
+      <span>${item.label}</span>
+      ${item.badge ? `<span class="badge" style="background:${accent};">${item.badge}</span>` : ''}
+    </div>`).join('');
+
+  content.innerHTML = SCREENS[currentScreen] ? SCREENS[currentScreen]() : '';
+
+  document.querySelectorAll('.navItem').forEach(el => el.onclick = () => { currentScreen = el.dataset.id; render(); });
+}
+
+document.querySelectorAll('.roleBtn').forEach(btn => {
+  btn.onclick = () => {
+    currentRole = btn.dataset.role;
+    currentScreen = DEFAULT_SCREEN[currentRole];
+    document.querySelectorAll('.roleBtn').forEach(b => { b.classList.remove('active'); b.style.background=''; b.style.color=''; });
+    btn.classList.add('active');
+    btn.style.background = ACCENT[currentRole];
+    btn.style.color = '#fff';
+    render();
+  };
+});
+
+document.querySelector('.roleBtn[data-role="Employee"]').click();
+</script>
+</body>
+</html>
